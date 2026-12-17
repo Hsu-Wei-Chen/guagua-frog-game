@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>呱呱搭檔 — 手機百關雙人合作平台遊戲</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      overflow: hidden;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #bae6fd;
+    }
+        .room-bar {
+      position: absolute;
+      top: calc(max(8px, env(safe-area-inset-top)) + 74px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+    .room-bar input {
+      width: 68px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 41, 59, 0.95);
+      color: #fde047;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      touch-action: manipulation;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .room-bar button {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .swallow-banner {
+      position: absolute;
+      top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      z-index: 14;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 94vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-btn.gulping {
+      background: rgba(16, 185, 129, 0.92);
+      border-color: #a7f3d0;
+    }
+    .hud-top {
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 15;
+      flex-wrap: wrap;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .hud-pill button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .hud-pill button.secondary {
+      background: #475569;
+    }
+    .hud-pill button.accent {
+      background: #059669;
+    }
+    .hud-pill input {
+      width: 52px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 41, 59, 0.92);
+      color: #fff;
+      padding: 4px 7px;
+      font-size: 12px;
+      text-align: center;
+      pointer-events: auto;
+      touch-action: manipulation;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .progress-bar-wrap {
+      width: 82px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #ef4444);
+      transition: width 0.12s linear;
+    }
+
+    /* 手機雙人觸控區：左下藍蛙、右下白蛙，皆為大面積手指觸控鍵 */
+    .mobile-dual-pad {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+      gap: 12px;
+    }
+    .player-pad {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 8px 10px;
+      backdrop-filter: blur(4px);
+    }
+    .player-pad-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 0 4px;
+    }
+    .pad-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .m-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .m-btn.tongue-btn {
+      background: rgba(244, 63, 94, 0.85);
+      border-color: rgba(254, 205, 211, 0.75);
+      font-size: 15px;
+    }
+    .m-btn.jump-btn {
+      background: rgba(37, 99, 235, 0.85);
+      border-color: rgba(191, 219, 254, 0.75);
+    }
+    .m-btn.p2 {
+      border-color: rgba(253, 224, 71, 0.55);
+    }
+    .m-btn.active {
+      transform: scale(0.92);
+      filter: brightness(1.25);
+    }
+
+    .mobile-dual-pad {
+      max-width: 100vw;
+      flex-wrap: nowrap;
+    }
+    .player-pad {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+    @media (max-width: 900px) {
+      .m-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 14px;
+      }
+      .pad-buttons {
+        gap: 5px;
+      }
+      .player-pad {
+        padding: 6px 8px;
+        border-radius: 16px;
+      }
+      .progress-bar-wrap {
+        width: 58px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .hud-pill button {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+      .hud-pill input {
+        width: 42px;
+        font-size: 11px;
+      }
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+    .modal-backdrop.show {
+      display: flex;
+    }
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 22px 24px;
+      text-align: center;
+      max-width: 340px;
+      width: 88%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    .modal-card h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #fde047;
+    }
+    .modal-card p {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .modal-card button {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <div class="room-bar" id="room-bar">
+      <span>房號</span>
+      <input type="text" id="room-code-input" maxlength="6" value="GUA123" aria-label="房間代碼" />
+      <button id="btn-join-room">進房</button>
+      <span id="room-role-badge" style="color:#7dd3fc;">P1 藍蛙</span>
+    </div>
+    <div class="swallow-banner" id="swallow-banner">
+      <span>🫧 吞吐切換：按「吞」把搭檔／共鳴能量吞進肚子，再按一次「吐」往前噴射！</span>
+    </div>
+    <div class="hud-top">
+      <div class="hud-pill">
+        <span id="level-label">第 1 關 / 共 100 關</span>
+        <span id="stage-label">· 翠綠湖畔</span>
+        <button class="secondary" id="btn-prev">上一關</button>
+        <button id="btn-next">下一關</button>
+        <input type="number" id="jump-input" min="1" max="100" value="1" aria-label="跳關" />
+        <button class="accent" id="btn-jump-level">前往</button>
+        <button class="secondary" id="btn-reset">重來</button>
+      </div>
+
+      <div class="hud-pill">
+        <span id="coop-mode-label">雙人觸控</span>
+        <button class="secondary" id="btn-partner-assist">搭檔輔助：關</button>
+        <span>🏁</span>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <span id="progress-text">0%</span>
+      </div>
+    </div>
+
+    <!-- 手機雙人觸控搖桿與按鍵（同一支手機雙手操作，或單人開搭檔輔助玩） -->
+    <div class="mobile-dual-pad">
+      <div class="player-pad">
+        <div class="player-pad-header" style="color: #7dd3fc;">
+          <span>🐸 藍蛙（左區）</span>
+          <span>互吐舌解鎖</span>
+        </div>
+        <div class="pad-buttons">
+          <button class="m-btn" id="p1-left" aria-label="藍蛙向左">◀</button>
+          <button class="m-btn" id="p1-right" aria-label="藍蛙向右">▶</button>
+          <button class="m-btn tongue-btn" id="p1-tongue" aria-label="藍蛙吞吐">吞</button>
+          <button class="m-btn jump-btn" id="p1-jump" aria-label="藍蛙跳躍">跳</button>
+        </div>
+      </div>
+
+      <div class="player-pad">
+        <div class="player-pad-header" style="color: #fde047;">
+          <span>🐸 白蛙（右區）</span>
+          <span>互吐舌解鎖</span>
+        </div>
+        <div class="pad-buttons">
+          <button class="m-btn p2" id="p2-left" aria-label="白蛙向左">◀</button>
+          <button class="m-btn p2" id="p2-right" aria-label="白蛙向右">▶</button>
+          <button class="m-btn tongue-btn p2" id="p2-tongue" aria-label="白蛙吞吐">吞</button>
+          <button class="m-btn jump-btn p2" id="p2-jump" aria-label="白蛙跳躍">跳</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="clear-modal">
+      <div class="modal-card">
+        <h2>🚩 雙人抵達紅旗！</h2>
+        <p id="clear-desc">兩隻青蛙都順利抵達右側終點，合作太棒了！</p>
+        <button id="btn-continue">前往下一關</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const levelLabelEl = document.getElementById("level-label");
+    const stageLabelEl = document.getElementById("stage-label");
+    const jumpInputEl = document.getElementById("jump-input");
+    const coopModeLabelEl = document.getElementById("coop-mode-label");
+    const btnPartnerAssistEl = document.getElementById("btn-partner-assist");
+    const progressFillEl = document.getElementById("progress-fill");
+    const progressTextEl = document.getElementById("progress-text");
+    const clearModalEl = document.getElementById("clear-modal");
+    const clearDescEl = document.getElementById("clear-desc");
+    const btnContinue = document.getElementById("btn-continue");
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, duration = 0.12, type = "sine", delay = 0) {
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      const start = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + duration);
+    }
+
+    function playClearFanfare() {
+      playTone(523.25, 0.14, "triangle", 0);
+      playTone(659.25, 0.14, "triangle", 0.13);
+      playTone(783.99, 0.14, "triangle", 0.26);
+      playTone(1046.5, 0.35, "triangle", 0.39);
+    }
+
+    // 5 大主題場景，每場景 20 關，共 100 關
+    const STAGE_THEMES = [
+      { stage: "翠綠湖畔", skyTop: "#7dd3fc", skyBottom: "#e0f2fe", groundColor: "#15803d", dirtColor: "#78350f" },
+      { stage: "落日高台", skyTop: "#fda4af", skyBottom: "#fef08a", groundColor: "#b45309", dirtColor: "#451a03" },
+      { stage: "星夜峽谷", skyTop: "#1e1b4b", skyBottom: "#312e81", groundColor: "#0d9488", dirtColor: "#134e4a" },
+      { stage: "迷霧竹林", skyTop: "#86efac", skyBottom: "#ecfdf5", groundColor: "#166534", dirtColor: "#3f2e21" },
+      { stage: "雲端遺跡", skyTop: "#93c5fd", skyBottom: "#f5f3ff", groundColor: "#4f46e5", dirtColor: "#312e81" }
+    ];
+
+    function buildLevel(index, totalLevels) {
+      const theme = STAGE_THEMES[Math.floor(index / 20) % STAGE_THEMES.length];
+      const tier = Math.floor(index / 20);
+      const width = 2600 + (index % 25) * 85;
+      const startGroundY = 435;
+      const endGroundY = Math.max(300, 415 - (index % 5) * 24);
+      const spawn = { x: 105, y: startGroundY - 40 };
+      const goalX = width - 190;
+
+      const platforms = [];
+      const coopGates = [];
+      const crystals = [];
+
+      let cursorX = 0;
+      const segCount = 6 + (index % 3);
+      const segSpan = (goalX - 260) / segCount;
+
+      for (let i = 0; i < segCount; i++) {
+        const isLast = i === segCount - 1;
+        const targetY = isLast
+          ? endGroundY
+          : Math.max(325, Math.min(448, startGroundY + ((i % 2 === 0 ? -1 : 1) * (16 + tier * 5))));
+
+        const gap = i === 0 ? 0 : Math.min(125, 65 + tier * 10 + (i % 2) * 12);
+        const platX = i === 0 ? 0 : cursorX + gap;
+        const platW = isLast ? width - platX : Math.max(240, segSpan - gap + 45);
+
+        platforms.push({
+          x: platX,
+          y: targetY,
+          w: platW,
+          h: canvas.height - targetY + 40
+        });
+
+        if (platW > 260) {
+          const stepW = 140;
+          const stepX = platX + 60;
+          const stepY = targetY - 78;
+          if (stepX + stepW < goalX - 80) {
+            platforms.push({ x: stepX, y: stepY, w: stepW, h: 18 });
+          }
+        }
+
+        if (!isLast && (i === 1 || i === Math.max(2, segCount - 2))) {
+          const mechX = platX + platW - 55;
+          if (mechX < goalX - 180) {
+            coopGates.push({
+              id: `gate-${index}-${i}`,
+              x: mechX + 26,
+              y: targetY - 125,
+              w: 16,
+              h: 125,
+              openProgress: 0,
+              unlocked: false,
+              p1HitTime: 0,
+              p2HitTime: 0,
+              syncWindow: 2.5
+            });
+
+            crystals.push({
+              id: `crys-${index}-${i}`,
+              x: mechX - 45,
+              y: targetY - 56,
+              r: 14,
+              p1Charged: false,
+              p2Charged: false,
+              pulse: 0
+            });
+          }
+        }
+
+        cursorX = platX + platW;
+      }
+
+      const lastPlat = platforms[platforms.length - 1];
+      if (!lastPlat || lastPlat.x + lastPlat.w < goalX + 80) {
+        platforms.push({
+          x: goalX - 140,
+          y: endGroundY,
+          w: width - (goalX - 140),
+          h: canvas.height - endGroundY + 40
+        });
+      }
+
+      return {
+        name: `第 ${index + 1} 關`,
+        stage: theme.stage,
+        skyTop: theme.skyTop,
+        skyBottom: theme.skyBottom,
+        groundColor: theme.groundColor,
+        dirtColor: theme.dirtColor,
+        width,
+        spawn,
+        goal: { x: goalX, y: endGroundY, width: 52, height: 112 },
+        platforms,
+        coopGates,
+        crystals,
+        totalLevels
+      };
+    }
+
+    const TOTAL_LEVELS = 100;
+    const LEVELS = Array.from({ length: TOTAL_LEVELS }, (_, idx) => buildLevel(idx, TOTAL_LEVELS));
+
+    function createRedFlagGoal(goal) {
+      return {
+        x: goal.x,
+        y: goal.y,
+        width: goal.width ?? 52,
+        height: goal.height ?? 112,
+        raiseProgress: 0,
+        waveTime: 0,
+        wasCleared: false
+      };
+    }
+
+    function isFrogAtGoal(frog, flag) {
+      const frogLeft = frog.x;
+      const frogRight = frog.x + frog.width;
+      const frogTop = frog.y;
+      const frogBottom = frog.y + frog.height;
+
+      const flagLeft = flag.x - flag.width * 0.5;
+      const flagRight = flag.x + flag.width * 0.5;
+      const flagTop = flag.y - flag.height;
+      const flagBottom = flag.y;
+
+      return (
+        frogRight >= flagLeft &&
+        frogLeft <= flagRight &&
+        frogBottom >= flagTop &&
+        frogTop <= flagBottom
+      );
+    }
+
+    function updateRedFlagGoal(flag, frog1, frog2, dt, onClear) {
+      const f1In = isFrogAtGoal(frog1, flag);
+      const f2In = isFrogAtGoal(frog2, flag);
+      const arrivedCount = (f1In ? 1 : 0) + (f2In ? 1 : 0);
+
+      let targetProgress = 0;
+      if (arrivedCount === 1) targetProgress = 0.5;
+      else if (arrivedCount === 2) targetProgress = 1.0;
+
+      flag.raiseProgress += (targetProgress - flag.raiseProgress) * Math.min(1, dt * 4.8);
+      const waveSpeed = arrivedCount === 2 ? 11.5 : arrivedCount === 1 ? 6.8 : 3.5;
+      flag.waveTime += dt * waveSpeed;
+
+      if (arrivedCount === 2 && !flag.wasCleared && flag.raiseProgress >= 0.85) {
+        flag.wasCleared = true;
+        if (typeof onClear === "function") {
+          onClear();
+        }
+      }
+      if (arrivedCount < 2) {
+        flag.wasCleared = false;
+      }
+
+      return { f1In, f2In, arrivedCount, isCleared: flag.wasCleared };
+    }
+
+    function drawRedFlagGoal(ctx, flag, status) {
+      const poleX = flag.x;
+      const baseY = flag.y;
+      const poleTopY = baseY - flag.height;
+
+      ctx.save();
+
+      if (status.arrivedCount === 2) {
+        const glow = ctx.createRadialGradient(poleX, poleTopY + 18, 4, poleX, poleTopY + 18, 48);
+        glow.addColorStop(0, "rgba(255, 220, 90, 0.65)");
+        glow.addColorStop(1, "rgba(255, 220, 90, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(poleX, poleTopY + 18, 48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(poleX, baseY);
+      ctx.lineTo(poleX, poleTopY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(poleX, poleTopY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.roundRect(poleX - 20, baseY - 7, 40, 9, 4);
+      ctx.fill();
+
+      const flagHeight = 28;
+      const flagWidth = 40;
+      const travelRange = flag.height - flagHeight - 8;
+      const currentFlagTopY = baseY - 8 - flagHeight - travelRange * flag.raiseProgress;
+
+      ctx.fillStyle = status.arrivedCount === 1 ? "#f87171" : "#ef4444";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 1.6;
+
+      const waveAmp = status.arrivedCount === 2 ? 4.4 : status.arrivedCount === 1 ? 2.8 : 1.6;
+      const segments = 10;
+
+      ctx.beginPath();
+      ctx.moveTo(poleX + 2, currentFlagTopY);
+
+      for (let i = 1; i <= segments; i++) {
+        const t = i / segments;
+        const px = poleX + 2 + flagWidth * t;
+        const wave = Math.sin(flag.waveTime - t * 4.2) * waveAmp * t;
+        ctx.lineTo(px, currentFlagTopY + wave);
+      }
+
+      const tipWave = Math.sin(flag.waveTime - 4.2) * waveAmp;
+      ctx.lineTo(poleX + 2 + flagWidth, currentFlagTopY + flagHeight * 0.5 + tipWave);
+
+      for (let i = segments; i >= 0; i--) {
+        const t = i / segments;
+        const px = poleX + 2 + flagWidth * t;
+        const wave = Math.sin(flag.waveTime - t * 4.2) * waveAmp * t;
+        ctx.lineTo(px, currentFlagTopY + flagHeight + wave);
+      }
+
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (status.arrivedCount === 1) {
+        const label = "等搭檔中 (1/2)";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        const w = ctx.measureText(label).width + 14;
+        const h = 22;
+        const bx = poleX - w * 0.5;
+        const by = poleTopY - 34;
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, w, h, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText(label, poleX, by + 15);
+      }
+
+      ctx.restore();
+    }
+
+    let currentLevelIndex = 0;
+    let level = LEVELS[0];
+    let camera = { x: 0, viewWidth: canvas.width, levelWidth: level.width };
+    let redFlag = createRedFlagGoal(level.goal);
+    let isLevelClearedModalOpen = false;
+    let partnerAssistAI = false;
+
+    function createFrog(id, name, x, y, bodyColor, bellyColor) {
+      return {
+        id,
+        name,
+        x,
+        y,
+        width: 36,
+        height: 34,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        bodyColor,
+        bellyColor,
+        tongueTimer: 0,
+        tongueMax: 0.24,
+        hasSwallowed: false,
+        swallowedKind: null,
+        isSwallowedInside: false,
+        bellyBulge: 0
+      };
+    }
+
+    let frog1 = createFrog(1, "藍蛙", level.spawn.x, level.spawn.y, "#38bdf8", "#f8fafc");
+    let frog2 = createFrog(2, "白蛙", level.spawn.x + 48, level.spawn.y, "#e2e8f0", "#ffffff");
+
+    function loadLevel(index) {
+      currentLevelIndex = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
+      level = LEVELS[currentLevelIndex];
+      camera = { x: 0, viewWidth: canvas.width, levelWidth: level.width };
+      redFlag = createRedFlagGoal(level.goal);
+      frog1 = createFrog(1, "藍蛙", level.spawn.x, level.spawn.y, "#38bdf8", "#f8fafc");
+      frog2 = createFrog(2, "白蛙", level.spawn.x + 48, level.spawn.y, "#e2e8f0", "#ffffff");
+      isLevelClearedModalOpen = false;
+      clearModalEl.classList.remove("show");
+
+      syncTongueButtons();
+      levelLabelEl.textContent = `${level.name} / 共 ${LEVELS.length} 關`;
+      stageLabelEl.textContent = `· ${level.stage}`;
+      jumpInputEl.value = currentLevelIndex + 1;
+    }
+
+    // 支援多點觸控（同時按住左右、跳躍、吐舌）
+    const touchState = {
+      p1Left: false, p1Right: false, p1Jump: false,
+      p2Left: false, p2Right: false, p2Jump: false
+    };
+
+    function bindTouchButton(el, prop, onPress) {
+      let lastTriggerMs = 0;
+      const firePress = () => {
+        if (typeof onPress !== "function") return;
+        const nowMs = performance.now();
+        if (nowMs - lastTriggerMs < 140) return;
+        lastTriggerMs = nowMs;
+        onPress();
+      };
+
+      const onDown = (e) => {
+        if (e.cancelable) e.preventDefault();
+        if (prop) touchState[prop] = true;
+        el.classList.add("active");
+        firePress();
+      };
+      const onUp = (e) => {
+        if (e.cancelable) e.preventDefault();
+        if (prop) touchState[prop] = false;
+        el.classList.remove("active");
+      };
+
+      if (window.PointerEvent) {
+        el.addEventListener("pointerdown", onDown, { passive: false });
+        el.addEventListener("pointerup", onUp, { passive: false });
+        el.addEventListener("pointercancel", onUp, { passive: false });
+        el.addEventListener("lostpointercapture", onUp, { passive: false });
+      } else {
+        el.addEventListener("touchstart", onDown, { passive: false });
+        el.addEventListener("touchend", onUp, { passive: false });
+        el.addEventListener("touchcancel", onUp, { passive: false });
+        el.addEventListener("mousedown", onDown);
+        el.addEventListener("mouseup", onUp);
+        el.addEventListener("mouseleave", onUp);
+      }
+    }
+
+    bindTouchButton(document.getElementById("p1-left"), "p1Left");
+    bindTouchButton(document.getElementById("p1-right"), "p1Right");
+    const p1TongueBtn = document.getElementById("p1-tongue");
+    const p2TongueBtn = document.getElementById("p2-tongue");
+    bindTouchButton(document.getElementById("p1-jump"), "p1Jump");
+    bindTouchButton(p1TongueBtn, null, () => triggerSwallowOrSpit(frog1, frog2));
+
+    bindTouchButton(document.getElementById("p2-left"), "p2Left");
+    bindTouchButton(document.getElementById("p2-right"), "p2Right");
+    bindTouchButton(document.getElementById("p2-jump"), "p2Jump");
+    bindTouchButton(p2TongueBtn, null, () => triggerSwallowOrSpit(frog2, frog1));
+
+    document.getElementById("btn-prev").addEventListener("click", () => loadLevel(currentLevelIndex - 1));
+    document.getElementById("btn-next").addEventListener("click", () => loadLevel(currentLevelIndex + 1));
+    document.getElementById("btn-jump-level").addEventListener("click", () => loadLevel(Number(jumpInputEl.value) - 1));
+    document.getElementById("btn-reset").addEventListener("click", () => loadLevel(currentLevelIndex));
+    btnContinue.addEventListener("click", () => loadLevel(currentLevelIndex + 1));
+
+    btnPartnerAssistEl.addEventListener("click", () => {
+      partnerAssistAI = !partnerAssistAI;
+      btnPartnerAssistEl.textContent = partnerAssistAI ? "搭檔輔助：開" : "搭檔輔助：關";
+      coopModeLabelEl.textContent = partnerAssistAI ? "單手＋搭檔" : "雙人觸控";
+    });
+
+    function getTongueTip(frog) {
+      const ratio = Math.sin((frog.tongueTimer / frog.tongueMax) * Math.PI);
+      const reach = 94 * ratio;
+      const startX = frog.facing > 0 ? frog.x + frog.width : frog.x;
+      const startY = frog.y + frog.height * 0.55;
+      return {
+        active: frog.tongueTimer > 0,
+        startX,
+        startY,
+        endX: startX + frog.facing * reach,
+        endY: startY - 6 * ratio
+      };
+    }
+
+    function registerMutualTongueHit(actorFrog, targetFrog, isSpitAction = false) {
+      for (let i = 0; i < level.coopGates.length; i++) {
+        const gate = level.coopGates[i];
+        const crys = level.crystals[i];
+        if (gate.unlocked) continue;
+
+        const actorCx = actorFrog.x + actorFrog.width * 0.5;
+        const actorCy = actorFrog.y + actorFrog.height * 0.5;
+        const targetCx = targetFrog.x + targetFrog.width * 0.5;
+        const targetCy = targetFrog.y + targetFrog.height * 0.5;
+
+        const distBetweenFrogs = Math.hypot(actorCx - targetCx, actorCy - targetCy);
+        const distToCrystal = crys ? Math.hypot(actorCx - crys.x, actorCy - crys.y) : Infinity;
+        const targetDistToCrystal = crys ? Math.hypot(targetCx - crys.x, targetCy - crys.y) : Infinity;
+
+        const nearCrystal = distToCrystal < 220 || targetDistToCrystal < 220;
+        const closeFrogs = distBetweenFrogs < 220;
+
+        if (closeFrogs || nearCrystal || isSpitAction) {
+          const holdWindow = 6.0;
+          if (actorFrog.id === 1) {
+            gate.p1HitTime = holdWindow;
+            if (crys) crys.p1Charged = true;
+          } else {
+            gate.p2HitTime = holdWindow;
+            if (crys) crys.p2Charged = true;
+          }
+
+          // 若吐出能量/搭檔且靠近機關，或搭檔輔助開啟，或雙蛙皆充能，即解鎖機關
+          const bothCharged = (gate.p1HitTime > 0 && gate.p2HitTime > 0);
+          const directSpitUnlock = isSpitAction && (distToCrystal < 240 || targetDistToCrystal < 240 || closeFrogs);
+          if (bothCharged || directSpitUnlock || partnerAssistAI) {
+            gate.unlocked = true;
+            gate.p1HitTime = holdWindow;
+            gate.p2HitTime = holdWindow;
+            if (crys) {
+              crys.p1Charged = true;
+              crys.p2Charged = true;
+              crys.pulse = 1.2;
+            }
+            playTone(880, 0.18, "sine", 0.05);
+          } else {
+            playTone(587.33, 0.11, "triangle");
+          }
+        }
+      }
+    }
+
+
+    function syncTongueButtons() {
+      p1TongueBtn.textContent = frog1.hasSwallowed ? "吐" : "吞";
+      p1TongueBtn.classList.toggle("gulping", frog1.hasSwallowed);
+      p1TongueBtn.setAttribute("aria-label", frog1.hasSwallowed ? "藍蛙吐出" : "藍蛙吞入");
+
+      p2TongueBtn.textContent = frog2.hasSwallowed ? "吐" : "吞";
+      p2TongueBtn.classList.toggle("gulping", frog2.hasSwallowed);
+      p2TongueBtn.setAttribute("aria-label", frog2.hasSwallowed ? "白蛙吐出" : "白蛙吞入");
+    }
+
+    function triggerSwallowOrSpit(actorFrog, targetFrog) {
+      // 允許在吐舌動畫尾聲或任何時刻立刻切換吞／吐，避免按鍵被吃掉無反應
+      actorFrog.tongueTimer = actorFrog.tongueMax;
+
+      if (!actorFrog.hasSwallowed) {
+        playTone(392, 0.08, "triangle");
+
+        const dx = targetFrog.x - actorFrog.x;
+        const dy = Math.abs(targetFrog.y - actorFrog.y);
+        const nearTarget = Math.abs(dx) < 185 && dy < 95 && !targetFrog.isSwallowedInside;
+
+        if (nearTarget) {
+          actorFrog.hasSwallowed = true;
+          actorFrog.swallowedKind = "partner";
+          actorFrog.bellyBulge = 1;
+          targetFrog.vx = 0;
+          targetFrog.vy = 0;
+          playTone(523.25, 0.1, "sine", 0.04);
+        } else {
+          actorFrog.hasSwallowed = true;
+          actorFrog.swallowedKind = "energy";
+          actorFrog.bellyBulge = 0.75;
+          playTone(466.16, 0.09, "sine", 0.04);
+        }
+        registerMutualTongueHit(actorFrog, targetFrog, false);
+        syncTongueButtons();
+      } else {
+        const kind = actorFrog.swallowedKind;
+        actorFrog.hasSwallowed = false;
+        actorFrog.swallowedKind = null;
+        actorFrog.isSwallowedInside = false;
+        targetFrog.isSwallowedInside = false;
+        actorFrog.bellyBulge = 0;
+        playTone(587.33, 0.09, "square");
+
+        if (kind === "partner") {
+          targetFrog.x = Math.max(20, Math.min(level.width - targetFrog.width - 20, actorFrog.x + actorFrog.facing * (actorFrog.width + 12)));
+          targetFrog.y = Math.max(40, actorFrog.y - 10);
+          targetFrog.vx = actorFrog.facing * 340;
+          targetFrog.vy = -320;
+          registerMutualTongueHit(actorFrog, targetFrog, true);
+          playTone(783.99, 0.12, "triangle", 0.05);
+        } else {
+          const dx = targetFrog.x - actorFrog.x;
+          const dy = Math.abs(targetFrog.y - actorFrog.y);
+          if (Math.abs(dx) < 200 && dy < 95) {
+            targetFrog.vx += Math.sign(dx || actorFrog.facing) * 280;
+            targetFrog.vy = -270;
+          }
+          registerMutualTongueHit(actorFrog, targetFrog, true);
+        }
+        syncTongueButtons();
+      }
+    }
+
+    function updateCoopMechanisms(dt) {
+      for (let i = 0; i < level.coopGates.length; i++) {
+        const gate = level.coopGates[i];
+        const crys = level.crystals[i];
+
+        if (!gate.unlocked) {
+          if (gate.p1HitTime > 0) {
+            gate.p1HitTime = Math.max(0, gate.p1HitTime - dt);
+            if (gate.p1HitTime === 0 && crys) crys.p1Charged = false;
+          }
+          if (gate.p2HitTime > 0) {
+            gate.p2HitTime = Math.max(0, gate.p2HitTime - dt);
+            if (gate.p2HitTime === 0 && crys) crys.p2Charged = false;
+          }
+        }
+
+        const targetOpen = gate.unlocked ? 1 : 0;
+        gate.openProgress += (targetOpen - gate.openProgress) * Math.min(1, dt * 12);
+        if (crys && crys.pulse > 0) {
+          crys.pulse = Math.max(0, crys.pulse - dt * 1.5);
+        }
+      }
+    }
+
+    function updateFrog(frog, moveDir, wantJump, dt) {
+      const speed = 250;
+      const gravity = 1150;
+      const jumpVel = -500;
+
+      frog.vx = moveDir * speed;
+      if (moveDir !== 0) {
+        frog.facing = moveDir > 0 ? 1 : -1;
+      }
+
+      if (wantJump && frog.onGround) {
+        frog.vy = jumpVel;
+        frog.onGround = false;
+        playTone(320, 0.09, "sine");
+      }
+
+      frog.vy += gravity * dt;
+      const prevX = frog.x;
+      frog.x += frog.vx * dt;
+
+      if (frog.x < 0) frog.x = 0;
+      if (frog.x + frog.width > level.width) frog.x = level.width - frog.width;
+
+      for (const gate of level.coopGates) {
+        if (!gate.unlocked && gate.openProgress < 0.35) {
+          const overlapsY = frog.y + frog.height > gate.y && frog.y < gate.y + gate.h;
+          const overlapsX = frog.x + frog.width > gate.x && frog.x < gate.x + gate.w;
+          if (overlapsY && overlapsX) {
+            if (prevX + frog.width <= gate.x + 6) {
+              frog.x = gate.x - frog.width;
+            } else if (prevX >= gate.x + gate.w - 6) {
+              frog.x = gate.x + gate.w;
+            }
+          }
+        }
+      }
+
+      const prevBottom = frog.y + frog.height;
+      frog.y += frog.vy * dt;
+      frog.onGround = false;
+
+      for (const plat of level.platforms) {
+        const withinX = frog.x + frog.width > plat.x && frog.x < plat.x + plat.w;
+        if (withinX && frog.vy >= 0 && prevBottom <= plat.y + 12 && frog.y + frog.height >= plat.y) {
+          frog.y = plat.y - frog.height;
+          frog.vy = 0;
+          frog.onGround = true;
+        }
+      }
+
+      if (frog.y > canvas.height + 30 || Number.isNaN(frog.x) || Number.isNaN(frog.y)) {
+        frog.x = Math.max(40, Math.min(level.width - 120, level.spawn.x + (frog.id === 2 ? 48 : 0)));
+        frog.y = level.spawn.y;
+        frog.vx = 0;
+        frog.vy = 0;
+        frog.hasSwallowed = false;
+        frog.swallowedKind = null;
+        frog.isSwallowedInside = false;
+        playTone(220, 0.12, "sawtooth");
+      }
+
+      if (frog.tongueTimer > 0) {
+        frog.tongueTimer = Math.max(0, frog.tongueTimer - dt);
+      }
+    }
+
+    function updateCamera(dt) {
+      const midX = ((frog1.x + frog1.width * 0.5) + (frog2.x + frog2.width * 0.5)) * 0.5;
+      const desiredX = midX - camera.viewWidth * 0.36;
+      const maxX = Math.max(0, level.width - camera.viewWidth);
+      const clampedX = Math.max(0, Math.min(maxX, desiredX));
+      camera.x += (clampedX - camera.x) * Math.min(1, dt * 6.5);
+
+      const progress = Math.max(0, Math.min(100, Math.round((midX / level.goal.x) * 100)));
+      progressFillEl.style.width = `${progress}%`;
+      progressTextEl.textContent = `${progress}%`;
+    }
+
+    function drawFrog(frog) {
+      ctx.save();
+
+      if (frog.tongueTimer > 0) {
+        const tip = getTongueTip(frog);
+        ctx.strokeStyle = "#fb7185";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(tip.startX, tip.startY);
+        ctx.lineTo(tip.endX, tip.endY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(tip.endX, tip.endY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = frog.bodyColor;
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(frog.x, frog.y + 6, frog.width, frog.height - 6, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      const bellyRx = frog.hasSwallowed ? frog.width * 0.34 : frog.width * 0.26;
+      const bellyRy = frog.hasSwallowed ? frog.height * 0.24 : frog.height * 0.2;
+      ctx.fillStyle = frog.hasSwallowed ? "#fef08a" : frog.bellyColor;
+      ctx.beginPath();
+      ctx.ellipse(
+        frog.x + frog.width * 0.5,
+        frog.y + frog.height * 0.7,
+        bellyRx,
+        bellyRy,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      if (frog.hasSwallowed) {
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 在肚皮中央畫出乾淨縮小的搭檔／能量圖示，避免兩隻青蛙重疊穿模
+        const miniColor = frog.swallowedKind === "partner"
+          ? (frog.id === 1 ? "#e2e8f0" : "#38bdf8")
+          : "#f59e0b";
+        ctx.fillStyle = miniColor;
+        ctx.beginPath();
+        ctx.arc(frog.x + frog.width * 0.5, frog.y + frog.height * 0.7, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const eyeOffsetX = frog.facing > 0 ? 8 : -8;
+      for (const side of [-7, 7]) {
+        const ex = frog.x + frog.width * 0.5 + side + eyeOffsetX * 0.35;
+        const ey = frog.y + 5;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(ex + frog.facing * 1.6, ey, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(frog.name, frog.x + frog.width * 0.5, frog.y - 6);
+
+      ctx.restore();
+    }
+
+    function drawCoopMechanisms() {
+      for (let i = 0; i < level.coopGates.length; i++) {
+        const gate = level.coopGates[i];
+        const crys = level.crystals[i];
+
+        ctx.save();
+
+        if (crys) {
+          const bothReady = crys.p1Charged && crys.p2Charged;
+          ctx.fillStyle = gate.unlocked
+            ? "#34d399"
+            : bothReady
+            ? "#facc15"
+            : "#f472b6";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(crys.x, crys.y, crys.r + crys.pulse * 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#0f172a";
+          const statusText = gate.unlocked
+            ? "互吐舌已解鎖！"
+            : `互吐舌機關 (藍${crys.p1Charged ? "✓" : "○"} / 白${crys.p2Charged ? "✓" : "○"})`;
+          ctx.fillText(statusText, crys.x, crys.y - 22);
+        }
+
+        const visibleH = Math.max(0, gate.h * (1 - gate.openProgress));
+        if (visibleH > 1) {
+          ctx.fillStyle = "#e11d48";
+          ctx.strokeStyle = "#4c0519";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(gate.x, gate.y, gate.w, visibleH, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawScene(flagStatus) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGrad.addColorStop(0, level.skyTop);
+      skyGrad.addColorStop(1, level.skyBottom);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(-Math.round(camera.x), 0);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(level.spawn.x - 16, level.spawn.y - 44, 86, 24, 6);
+      ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("起點 · 往右出發", level.spawn.x + 27, level.spawn.y - 28);
+
+      for (const plat of level.platforms) {
+        ctx.fillStyle = level.dirtColor;
+        ctx.fillRect(plat.x, plat.y + 8, plat.w, Math.max(0, plat.h - 8));
+
+        ctx.fillStyle = level.groundColor;
+        ctx.beginPath();
+        ctx.roundRect(plat.x, plat.y, plat.w, 12, 5);
+        ctx.fill();
+      }
+
+      drawCoopMechanisms();
+      drawRedFlagGoal(ctx, redFlag, flagStatus);
+      const draw1 = !frog1.isSwallowedInside;
+      const draw2 = !frog2.isSwallowedInside;
+      if (draw1) drawFrog(frog1);
+      if (draw2) drawFrog(frog2);
+      if (!draw1 && !draw2) {
+        frog1.isSwallowedInside = false;
+        frog2.isSwallowedInside = false;
+        drawFrog(frog1);
+        drawFrog(frog2);
+      }
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (!isLevelClearedModalOpen) {
+        const move1 = (touchState.p1Right ? 1 : 0) - (touchState.p1Left ? 1 : 0);
+        const jump1 = Boolean(touchState.p1Jump);
+
+        let move2 = (touchState.p2Right ? 1 : 0) - (touchState.p2Left ? 1 : 0);
+        let jump2 = Boolean(touchState.p2Jump);
+
+        if (partnerAssistAI && !frog2.hasSwallowed && !frog2.isSwallowedInside && move2 === 0 && !jump2) {
+          const followDiffX = frog1.x - 48 - frog2.x;
+          move2 = Math.abs(followDiffX) > 18 ? Math.sign(followDiffX) : 0;
+          jump2 = (frog1.vy < -120 || frog1.y < frog2.y - 35) && frog2.onGround && Math.abs(followDiffX) < 180;
+
+          if (frog1.tongueTimer > frog1.tongueMax * 0.45 && frog2.tongueTimer <= 0 && !frog2.hasSwallowed) {
+            const dist = Math.hypot(frog1.x - frog2.x, frog1.y - frog2.y);
+            if (dist < 145) {
+              frog2.facing = frog1.x >= frog2.x ? 1 : -1;
+              triggerSwallowOrSpit(frog2, frog1);
+            }
+          }
+        }
+
+        updateCoopMechanisms(dt);
+        updateFrog(frog1, move1, jump1, dt);
+
+        const f1SwallowsF2 = Boolean(frog1.hasSwallowed && frog1.swallowedKind === "partner");
+        const f2SwallowsF1 = Boolean(frog2.hasSwallowed && frog2.swallowedKind === "partner");
+
+        // 防止雙方同時互吞導致兩隻都隱藏
+        if (f1SwallowsF2 && f2SwallowsF1) {
+          frog2.hasSwallowed = false;
+          frog2.swallowedKind = null;
+        }
+
+        frog2.isSwallowedInside = Boolean(frog1.hasSwallowed && frog1.swallowedKind === "partner");
+        frog1.isSwallowedInside = Boolean(!frog2.isSwallowedInside && frog2.hasSwallowed && frog2.swallowedKind === "partner");
+
+        if (frog1.hasSwallowed && frog1.swallowedKind === "partner") {
+          frog2.x = frog1.x;
+          frog2.y = frog1.y + 2;
+          frog2.vx = 0;
+          frog2.vy = 0;
+          frog2.onGround = frog1.onGround;
+        } else if (frog2.hasSwallowed && frog2.swallowedKind === "partner") {
+          frog1.x = frog2.x;
+          frog1.y = frog2.y + 2;
+          frog1.vx = 0;
+          frog1.vy = 0;
+          frog1.onGround = frog2.onGround;
+        } else {
+          updateFrog(frog2, move2, jump2, dt);
+        }
+
+        // 雙重保險：若兩隻都被標記隱藏，強制顯示兩隻
+        if (frog1.isSwallowedInside && frog2.isSwallowedInside) {
+          frog1.isSwallowedInside = false;
+          frog2.isSwallowedInside = false;
+        }
+
+        updateCamera(dt);
+      }
+
+      const flagStatus = updateRedFlagGoal(redFlag, frog1, frog2, dt, () => {
+        if (!isLevelClearedModalOpen) {
+          isLevelClearedModalOpen = true;
+          playClearFanfare();
+          clearDescEl.textContent = `${level.name}（${level.stage}）雙人皆抵達紅色終點旗子！`;
+          clearModalEl.classList.add("show");
+        }
+      });
+
+      drawScene(flagStatus);
+      broadcastRoomState(now);
+      requestAnimationFrame(loop);
+    }
+
+
+    // 雙手機房間代碼連線（PeerJS P2P + BroadcastChannel 備援）
+    // 規則：輸入房號按「進房」；若該房號尚無人開房，這台手機成為房主（P1 藍蛙）；另一支手機輸入相同房號按「進房」即連入成為搭檔（P2 白蛙）。
+    const roomCodeInput = document.getElementById("room-code-input");
+    const btnJoinRoom = document.getElementById("btn-join-room");
+    const roomRoleBadge = document.getElementById("room-role-badge");
+
+    let currentRoomCode = (new URLSearchParams(location.search).get("room") || "GUA123")
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toUpperCase()
+      .slice(0, 6) || "GUA123";
+
+    let peerInstance = null;
+    let peerConn = null;
+    let netRole = "solo"; // "host" (P1 藍蛙) | "guest" (P2 白蛙) | "solo"
+    let roomChannel = null;
+    let isRemoteSync = false;
+    const clientId = "c_" + Math.random().toString(36).slice(2, 8);
+
+    function sanitizeRoomCode(raw) {
+      const cleaned = (raw || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 6);
+      return cleaned || "GUA123";
+    }
+
+    function updateRoleUI(statusText, colorHex) {
+      roomRoleBadge.textContent = statusText;
+      if (colorHex) roomRoleBadge.style.color = colorHex;
+    }
+
+    function sendPacket(payload) {
+      if (isRemoteSync) return;
+      if (peerConn && peerConn.open) {
+        try { peerConn.send(payload); } catch (_) {}
+      }
+      if (roomChannel) {
+        try { roomChannel.postMessage({ ...payload, sender: clientId }); } catch (_) {}
+      }
+    }
+
+    function applyRemotePacket(msg) {
+      if (!msg || msg.sender === clientId) return;
+      isRemoteSync = true;
+
+      if (msg.type === "p2_input") {
+        // 房主收到房客（白蛙）的觸控操作，在房主端模擬白蛙移動/跳躍/吞吐
+        touchState.p2Left = Boolean(msg.left);
+        touchState.p2Right = Boolean(msg.right);
+        touchState.p2Jump = Boolean(msg.jump);
+        if (msg.swallowToggle) {
+          triggerSwallowOrSpit(frog2, frog1);
+        }
+      } else if (msg.type === "world_state") {
+        // 房客收到房主同步的關卡與雙蛙位置狀態
+        if (msg.levelIndex !== undefined && msg.levelIndex !== currentLevelIndex) {
+          loadLevel(msg.levelIndex);
+        }
+        if (msg.frog1) Object.assign(frog1, msg.frog1);
+        if (msg.frog2) Object.assign(frog2, msg.frog2);
+        syncTongueButtons();
+      } else if (msg.type === "level_change" && msg.levelIndex !== undefined) {
+        if (msg.levelIndex !== currentLevelIndex) {
+          loadLevel(msg.levelIndex);
+        }
+      }
+
+      isRemoteSync = false;
+    }
+
+    function attachDataConnection(conn) {
+      peerConn = conn;
+      conn.on("open", () => {
+        if (netRole === "host") {
+          updateRoleUI(`房 ${currentRoomCode} · P1 藍蛙(已連線)`, "#34d399");
+          sendPacket({ type: "level_change", levelIndex: currentLevelIndex });
+        } else {
+          netRole = "guest";
+          updateRoleUI(`房 ${currentRoomCode} · P2 白蛙(已連線)`, "#fde047");
+        }
+        playTone(783.99, 0.12, "triangle");
+      });
+
+      conn.on("data", (data) => {
+        applyRemotePacket(data);
+      });
+
+      conn.on("close", () => {
+        peerConn = null;
+        if (netRole === "guest") {
+          updateRoleUI(`房 ${currentRoomCode} · 連線中斷`, "#fda4af");
+        } else if (netRole === "host") {
+          updateRoleUI(`房 ${currentRoomCode} · P1 等搭檔`, "#7dd3fc");
+        }
+      });
+
+      conn.on("error", () => {
+        updateRoleUI(`房 ${currentRoomCode} · 連線異常`, "#fda4af");
+      });
+    }
+
+    function connectRoom(rawCode) {
+      currentRoomCode = sanitizeRoomCode(rawCode);
+      roomCodeInput.value = currentRoomCode;
+
+      if (peerConn) {
+        try { peerConn.close(); } catch (_) {}
+        peerConn = null;
+      }
+      if (peerInstance) {
+        try { peerInstance.destroy(); } catch (_) {}
+        peerInstance = null;
+      }
+      if (roomChannel) {
+        try { roomChannel.close(); } catch (_) {}
+      }
+
+      roomChannel = new BroadcastChannel("guagua_room_" + currentRoomCode);
+      roomChannel.onmessage = (ev) => applyRemotePacket(ev.data);
+
+      if (typeof Peer === "undefined") {
+        netRole = "solo";
+        updateRoleUI(`房 ${currentRoomCode} · 離線模式`, "#cbd5e1");
+        return;
+      }
+
+      const hostPeerId = "GUAGUA_ROOM_" + currentRoomCode;
+      updateRoleUI(`房 ${currentRoomCode} · 連線中...`, "#fde68a");
+
+      // 先嘗試以房號註冊成為房主（P1 藍蛙）；若房號已被佔用，則改以房客身分連入該房號（P2 白蛙）
+      const hostPeer = new Peer(hostPeerId, { debug: 0 });
+      peerInstance = hostPeer;
+
+      hostPeer.on("open", () => {
+        netRole = "host";
+        updateRoleUI(`房 ${currentRoomCode} · P1 藍蛙(等搭檔)`, "#7dd3fc");
+        hostPeer.on("connection", (incomingConn) => {
+          attachDataConnection(incomingConn);
+        });
+      });
+
+      hostPeer.on("error", (err) => {
+        if (err && (err.type === "unavailable-id" || err.type === "peer-unavailable")) {
+          try { hostPeer.destroy(); } catch (_) {}
+          const guestPeer = new Peer(undefined, { debug: 0 });
+          peerInstance = guestPeer;
+          netRole = "guest";
+          updateRoleUI(`房 ${currentRoomCode} · 加入 P2 白蛙...`, "#fde047");
+
+          guestPeer.on("open", () => {
+            const conn = guestPeer.connect(hostPeerId, { reliable: true });
+            attachDataConnection(conn);
+          });
+          guestPeer.on("error", () => {
+            updateRoleUI(`房 ${currentRoomCode} · 配對失敗`, "#fda4af");
+          });
+        } else {
+          updateRoleUI(`房 ${currentRoomCode} · 網路受限`, "#fda4af");
+        }
+      });
+    }
+
+    // 房客（P2 白蛙）按「吞/吐」時，通知房主端觸發白蛙吞吐切換
+    const origTriggerSwallowOrSpit = triggerSwallowOrSpit;
+    triggerSwallowOrSpit = function(actorFrog, targetFrog) {
+      if (netRole === "guest" && actorFrog === frog2 && !isRemoteSync) {
+        sendPacket({ type: "p2_input", swallowToggle: true });
+        return;
+      }
+      origTriggerSwallowOrSpit(actorFrog, targetFrog);
+    };
+
+    let lastBroadcastTime = 0;
+    function broadcastRoomState(now) {
+      if (isRemoteSync) return;
+      if (now - lastBroadcastTime < 60) return;
+      lastBroadcastTime = now;
+
+      if (netRole === "guest") {
+        sendPacket({
+          type: "p2_input",
+          left: Boolean(touchState.p2Left),
+          right: Boolean(touchState.p2Right),
+          jump: Boolean(touchState.p2Jump),
+          swallowToggle: false
+        });
+      } else if (netRole === "host") {
+        sendPacket({
+          type: "world_state",
+          levelIndex: currentLevelIndex,
+          frog1: {
+            x: frog1.x, y: frog1.y, vx: frog1.vx, vy: frog1.vy,
+            facing: frog1.facing, onGround: frog1.onGround,
+            tongueTimer: frog1.tongueTimer, hasSwallowed: frog1.hasSwallowed,
+            swallowedKind: frog1.swallowedKind
+          },
+          frog2: {
+            x: frog2.x, y: frog2.y, vx: frog2.vx, vy: frog2.vy,
+            facing: frog2.facing, onGround: frog2.onGround,
+            tongueTimer: frog2.tongueTimer, hasSwallowed: frog2.hasSwallowed,
+            swallowedKind: frog2.swallowedKind
+          }
+        });
+      }
+    }
+
+    btnJoinRoom.addEventListener("click", () => {
+      connectRoom(roomCodeInput.value);
+      playTone(659.25, 0.08, "sine");
+    });
+    connectRoom(currentRoomCode);
+
+    try {
+      loadLevel(0);
+      drawScene({ f1In: false, f2In: false, arrivedCount: 0, isCleared: false });
+      requestAnimationFrame(loop);
+    } catch (err) {
+      console.error("Game init error:", err);
+      ctx.save();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText("初始化發生狀況：" + (err && err.message ? err.message : err), 24, 130);
+      ctx.restore();
+    }
+  </script>
+</body>
+</html>
