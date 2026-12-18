@@ -835,7 +835,9 @@
           targetFrogId: null
         },
         safeRespawn: { x, y },
-        hurtCooldown: 0
+        hurtCooldown: 0,
+        standingOnFrogId: null,
+        carryingFrogId: null
       };
     }
 
@@ -1077,6 +1079,15 @@
           frog.vy = JUMP_VEL;
           frog.grounded = false;
           Sound.jump();
+
+          // 若背上有站著隊友，下方青蛙起跳時順勢把上方隊友一起頂起（合作雙跳）
+          const rider = frogs[frog.id === 'blue' ? 'white' : 'blue'];
+          if (rider && rider.standingOnFrogId === frog.id && !rider.beingSwallowedBy) {
+            rider.vy = JUMP_VEL * 1.12;
+            rider.grounded = false;
+            rider.standingOnFrogId = null;
+            Sound.bounce();
+          }
         }
 
         frog.vy += GRAVITY;
@@ -1163,9 +1174,22 @@
         }
       }
 
+      // 如果上一幀站在隊友背上，本幀先記錄並跟隨隊友的水平位移
+      if (frog.standingOnFrogId) {
+        const carrier = frogs[frog.standingOnFrogId];
+        if (!carrier || carrier.beingSwallowedBy || frog.beingSwallowedBy) {
+          frog.standingOnFrogId = null;
+        } else {
+          // 跟隨下方隊友水平移動（避免滑下去）
+          frog.x += carrier.vx;
+          if (frog.x < 0) frog.x = 0;
+        }
+      }
+
       const prevBottom = frog.y + frog.h;
       frog.y += frog.vy;
       frog.grounded = false;
+      frog.standingOnFrogId = null;
 
       for (const p of levelData.platforms) {
         if (p.broken) continue;
@@ -1209,6 +1233,28 @@
           frog.spitMode = 'flat';
           frog.x += mp.vx;
         }
+      }
+
+      // 踩踏／頂起互動：落在另一隻青蛙背上時可短暫站著當墊腳石
+      const carrierFrog = frogs[frog.id === 'blue' ? 'white' : 'blue'];
+      if (
+        carrierFrog &&
+        !carrierFrog.beingSwallowedBy &&
+        !frog.beingSwallowedBy &&
+        !frog.grounded &&
+        frog.vy >= 0 &&
+        frog.x + frog.w > carrierFrog.x + 4 &&
+        frog.x < carrierFrog.x + carrierFrog.w - 4 &&
+        prevBottom <= carrierFrog.y + 14 &&
+        frog.y + frog.h >= carrierFrog.y
+      ) {
+        frog.y = carrierFrog.y - frog.h + 2;
+        frog.vy = 0;
+        frog.grounded = true;
+        frog.spitTimer = 0;
+        frog.spitMode = 'flat';
+        frog.standingOnFrogId = carrierFrog.id;
+        carrierFrog.carryingFrogId = frog.id;
       }
 
       for (const sp of levelData.springs) {
@@ -1459,6 +1505,8 @@
     }
 
     function updateGame() {
+      frogs.blue.carryingFrogId = null;
+      frogs.white.carryingFrogId = null;
       updateMovingPlatforms();
 
       const activeFrog = getControlledFrog();
@@ -1533,10 +1581,12 @@
       const cx = frog.x + frog.w * 0.5;
       const cy = frog.y + frog.h * 0.5;
       const swell = frog.swallowedFrogId ? 1.16 : 1.0;
+      const scaleX = frog.carryingFrogId ? swell * 1.08 : swell;
+      const scaleY = frog.carryingFrogId ? swell * 0.88 : swell;
 
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(swell, swell);
+      ctx.translate(cx, cy + (frog.carryingFrogId ? 2 : 0));
+      ctx.scale(scaleX, scaleY);
 
       // 簡約白底圓潤卡通青蛙
       ctx.fillStyle = frog.colorMain;
